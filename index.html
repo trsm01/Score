@@ -604,6 +604,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             #screen-settings-accounts input, #screen-settings-accounts select,
             #screen-settings-cloud input, #screen-settings-cloud select,
             #screen-settings-rules input, #screen-settings-rules select, #screen-settings-rules textarea,
+            #screen-system-settings input, #screen-system-settings select, #screen-system-settings textarea,
             [id^="modal-"] input, [id^="modal-"] select, [id^="modal-"] textarea { font-size: 16px; }
         }
 
@@ -783,7 +784,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         #screen-settings-cloud input:not([type="checkbox"]):not([type="radio"]):focus,
         #screen-settings-cloud select:focus, #screen-settings-cloud textarea:focus,
         #screen-settings-rules input:not([type="checkbox"]):not([type="radio"]):focus,
-        #screen-settings-rules select:focus, #screen-settings-rules textarea:focus {
+        #screen-settings-rules select:focus, #screen-settings-rules textarea:focus,
+        #screen-system-settings input:not([type="checkbox"]):not([type="radio"]):focus,
+        #screen-system-settings select:focus, #screen-system-settings textarea:focus {
             border-color: var(--accent-blue); box-shadow: 0 0 0 4px rgba(51, 65, 85, 0.16);
         }
         select[class] {
@@ -982,7 +985,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
            表示したままその上で開く必要があるため、ログイン画面（z-100）より
            前面に出す。これが無いとモーダルがログイン画面の下に埋もれ、
            見えず押せなくなる */
-        #modal-parent-password, #modal-coach-login, #modal-player-login { z-index: 110; }
+        #modal-parent-password, #modal-player-login { z-index: 110; }
         /* トーストもログイン画面より前面に出す（パスワード違い等の通知が見えるように）。
            トースト自体は pointer-events-none のため操作の妨げにはならない */
         #toast-container { z-index: 120; }
@@ -1055,7 +1058,30 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- ================= ログイン選択画面（指導者／部員／保護者） ================= -->
+    <!-- ================= ログイン画面（簡易版：パスワードのみ） ================= -->
+    <div id="screen-login" class="fixed inset-0 bg-slate-100 overflow-y-auto">
+        <img data-team-logo alt="" class="logo-watermark-login">
+        <div class="login-wrap max-w-md w-full mx-auto">
+            <div class="login-head text-center">
+                <img data-team-logo alt="Showa BASEBALL TEAM" class="logo-login">
+                <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">庄和高校野球部　チームポータル</h2>
+                <p class="mt-2"><span class="inline-flex items-center text-[12px] font-extrabold tracking-wide px-2.5 py-1 rounded-full bg-slate-900 text-white">簡易版（スコア・成績）</span></p>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <p id="cloud-status-login" class="text-xs font-bold text-slate-500">クラウド: 未ログイン</p>
+                <p id="cloud-last-error-login" class="hidden text-[11px] font-bold text-rose-600 whitespace-pre-wrap bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1.5" for="cloud-login-password">パスワード</label>
+                    <div class="relative">
+                        <input type="text" id="cloud-login-password" placeholder="パスワード" onkeydown="if(event.key==='Enter'){event.preventDefault();cloudLogin();}" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 pr-11 text-sm font-bold text-slate-800">
+                        <button type="button" onclick="togglePasswordVisibility('cloud-login-password', this)" aria-label="パスワードを隠す" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-700"><i data-lucide="eye-off" class="w-5 h-5 pointer-events-none"></i></button>
+                    </div>
+                </div>
+                <p id="cloud-login-error" class="hidden text-xs font-bold leading-relaxed"></p>
+                <button id="cloud-login-btn" onclick="cloudLogin()" class="w-full py-3.5 bg-slate-900 hover:bg-slate-700 text-white rounded-xl font-extrabold text-sm shadow-sm transition">ログイン</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ヘッダーナビゲーション -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
@@ -1070,6 +1096,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
             
             <div class="flex items-center space-x-2">
+                <span id="cloud-sync-badge" class="hidden items-center text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 whitespace-nowrap"></span>
+                <span id="login-role-badge" class="hidden"></span>
+                <button id="btn-logout" onclick="logoutApp()" class="hidden items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-700 transition" title="ログアウト（未同期分を同期してから端末内のデータを消去します）">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span id="logout-label">ログアウト</span>
+                </button>
                 <button id="btn-fiscal-year" onclick="openYearSelectModal()" class="hidden items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-700 transition" title="表示する年度を選び直す">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
                     <span id="fiscal-year-label">年度未選択</span>
@@ -1135,6 +1167,23 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 </div>
                 <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-slate-700">
                     <span>チーム・選手を登録する</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition"></i>
+                </div>
+            </div>
+
+            <!-- システム設定を開く（指導者ログインのみ） -->
+            <div data-coach-only onclick="navigateApp('system-settings')" class="group bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-slate-500 p-7 cursor-pointer transition flex flex-col justify-between sm:col-span-2">
+                <div class="space-y-4">
+                    <div class="w-14 h-14 rounded-xl bg-slate-800 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                        <i data-lucide="settings" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-slate-700 transition">システム設定</h3>
+                        <p class="text-[13px] text-slate-600 mt-2 leading-[1.9]">クラウド同期・パスワード変更・ルール確認。</p>
+                    </div>
+                </div>
+                <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-slate-700">
+                    <span>システム設定を開く</span>
                     <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition"></i>
                 </div>
             </div>
@@ -1435,6 +1484,44 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         </div>
     </div>
 
+    <!-- ================= APP SCREEN 2d: システム設定画面（ホームから遷移） ================= -->
+    <div id="screen-system-settings" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="settings" class="w-5 h-5 text-slate-600"></i>システム設定
+            </h2>
+            <button onclick="navigateApp('home')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>ホームに戻る
+            </button>
+        </div>
+        <!-- クラウド同期（簡易版専用データ。完全版とは保存場所が別） -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4 text-slate-500"></i>クラウド同期</h3>
+            <p id="cloud-status-settings" class="text-xs font-bold text-slate-500">クラウド: 未ログイン</p>
+            <p id="cloud-last-error" class="hidden text-[11px] font-bold text-rose-600 whitespace-pre-wrap bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+            <p class="text-[11px] text-slate-500 leading-relaxed">ログイン中は、データの変更が自動でクラウドへ同期されます。簡易版のデータは完全版とは別の保存場所（簡易版専用）に保存され、完全版のデータとは混ざりません。</p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="cloudSyncNow()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-extrabold shadow-sm transition">今すぐ同期</button>
+                <button onclick="cloudReloadFromCloud()" class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-extrabold transition">クラウドから読み直す</button>
+            </div>
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+                <p class="text-xs font-extrabold text-slate-700">パスワード変更</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative flex-1 min-w-[200px]">
+                        <input type="text" id="cloud-new-password" placeholder="新しいパスワード（6文字以上）" class="w-full border border-slate-300 rounded-lg px-3 py-2 pr-11 text-sm font-bold text-slate-800">
+                        <button type="button" onclick="togglePasswordVisibility('cloud-new-password', this)" aria-label="パスワードを隠す" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-700"><i data-lucide="eye-off" class="w-5 h-5 pointer-events-none"></i></button>
+                    </div>
+                    <button onclick="cloudChangePassword()" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-extrabold transition">変更する</button>
+                </div>
+            </div>
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+                <p class="text-xs font-extrabold text-slate-700">Firestore ルール（同期できないときの確認用）</p>
+                <textarea id="cloud-rules-text" readonly rows="6" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-600 bg-slate-50"></textarea>
+                <button onclick="cloudCopyRules()" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-extrabold transition">ルールをコピー</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= APP SCREEN 2c: チーム名変更画面（チーム設定メニューから遷移） ================= -->
     <div id="screen-settings-name" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
@@ -1519,7 +1606,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 </table>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
-                <p class="text-[11px] text-slate-500">変更したら「更新」を押してください。部員IDは入学年度の下2桁＋名簿順2桁で、「更新」のときに決まります（一度決まると名簿順が変わっても変わりません）。保護者の初期パスワードは「部員ID＋ランダムな3文字」で、未発行分は更新時に自動で作成されます（初期パスワードは「初期パスワード一覧・印刷」画面で確認できます）。</p>
+                <p class="text-[11px] text-slate-500">変更したら「更新」を押してください。部員IDは入学年度の下2桁＋名簿順2桁で、「更新」のときに決まります（一度決まると名簿順が変わっても変わりません）。</p>
                 <button onclick="updatePlayerRegister()" class="js-register-update-btn flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-extrabold transition shadow-sm opacity-40 pointer-events-none" disabled>
                     <i data-lucide="save" class="w-4 h-4"></i>更新
                 </button>
@@ -4291,21 +4378,23 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     </div>
 
     <!-- クラウド同期：競合の解決モーダル（端末とクラウドの両方が変わっているときだけ出す） -->
-
-    <!-- 保護者ログイン用：お子さま選択モーダル（選んだ選手の情報だけが表示される） -->
-
-    <!-- 保護者ログイン中：自分の第2パスワードを変更するモーダル -->
-
-    <!-- 指導者ログイン用：入力モーダル（メールアドレス＋パスワード）。
-         ログイン画面のボタンから開く。入力欄はこのモーダル内だけに置く。 -->
-
-    <!-- 部員ログイン用：入力モーダル（年度プルダウン＋年度パスワードのみ）。
-         ログイン画面のボタンから開く。入力欄はこのモーダル内だけに置く。 -->
-
-    <!-- 保護者ログイン用：2段階ログインモーダル。
-         第1段階: 年度＋部員パスワード（部員ログインと同じパスワード）で照合。
-         第2段階: 部員名をプルダウンで選び、その部員に紐づく第2パスワードで
-         本ログインする。パスワードは Firebase Authentication が管理する。 -->
+    <div id="modal-cloud-conflict" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs hidden items-center justify-center z-50 p-4" style="z-index:130">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5">
+                <h3 class="font-extrabold text-base flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-slate-400"></i>データの競合
+                </h3>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <p class="text-slate-700 leading-relaxed">この端末とクラウドの両方でデータが変更されています。どちらを使うか選んでください。選ばなかった側の変更は上書きされます。</p>
+                <p id="cloud-conflict-keys" class="text-xs font-bold text-slate-500"></p>
+                <div class="space-y-2">
+                    <button onclick="cloudResolveConflict(true)" class="w-full py-3 bg-slate-900 hover:bg-slate-700 text-white rounded-xl font-extrabold text-sm shadow-sm transition">クラウドのデータを使う</button>
+                    <button onclick="cloudResolveConflict(false)" class="w-full py-3 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl font-extrabold text-sm transition">この端末のデータをクラウドへ反映する</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 代打・代走 守備確認モーダル（その回が終わり攻守交替する際に表示） -->
     <div id="modal-defense-decision" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
@@ -5130,9 +5219,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
         function isSettingsAreaScreen(name) {
             return name === 'team-settings' || name === 'player-register'
-                || name === 'settings-name' || name === 'settings-passwords'
-                || name === 'settings-accounts' || name === 'settings-cloud'
-                || name === 'settings-rules' || name === 'settings-initpw';
+                || name === 'settings-name' || name === 'settings-cloud'
+                || name === 'settings-rules';
         }
         let pendingInningChangeMode = null;
         let selectedKType = 'K_ADVANCE';
@@ -6200,7 +6288,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             }
             navCurrentScreen = screenName;
             if (screenName === 'home') navHomeSubView = 'hub';
-            ['screen-home', 'screen-scorebook', 'screen-player-stats', 'screen-team-stats', 'screen-team-settings', 'screen-player-register', 'screen-settings-name', 'screen-settings-passwords', 'screen-settings-accounts', 'screen-settings-cloud', 'screen-settings-rules', 'screen-settings-initpw', 'screen-physical', 'screen-opponents', 'screen-score-analysis'].forEach(id => {
+            ['screen-home', 'screen-scorebook', 'screen-player-stats', 'screen-team-stats', 'screen-team-settings', 'screen-player-register', 'screen-settings-name', 'screen-settings-passwords', 'screen-settings-accounts', 'screen-settings-cloud', 'screen-settings-rules', 'screen-settings-initpw', 'screen-system-settings', 'screen-physical', 'screen-opponents', 'screen-score-analysis'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
             });
@@ -6249,24 +6337,26 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 if (prevScreenForNav !== 'player-register') registerPageSnapshot = JSON.stringify(globalTeamRosters);
                 renderTeamSettingsScreen();
                 refreshRegisterUpdateButtons();
-            } else if (screenName === 'settings-name' || screenName === 'settings-passwords' || screenName === 'settings-accounts' || screenName === 'settings-cloud' || screenName === 'settings-rules' || screenName === 'settings-initpw') {
-                // チーム設定メニューから開く個別画面（チーム名／パスワード設定／
-                // アカウント発行／クラウド同期／ルール表示）。いずれも設定エリア内
-                // の遷移として扱い、年度ゲートや離脱確認は従来どおり効く。
+            } else if (screenName === 'settings-name' || screenName === 'settings-cloud' || screenName === 'settings-rules') {
+                // チーム設定メニューから開く個別画面（チーム名など）。
+                // いずれも設定エリア内の遷移として扱い、年度
+                // ゲートや離脱確認は従来どおり効く。
                 const settingsSubScreenIds = {
                     'settings-name': 'screen-settings-name',
-                    'settings-passwords': 'screen-settings-passwords',
-                    'settings-accounts': 'screen-settings-accounts',
                     'settings-cloud': 'screen-settings-cloud',
-                    'settings-rules': 'screen-settings-rules',
-                    'settings-initpw': 'screen-settings-initpw'
+                    'settings-rules': 'screen-settings-rules'
                 };
                 document.getElementById(settingsSubScreenIds[screenName]).classList.remove('hidden');
                 if (headerControls) headerControls.classList.add('hidden');
                 if (!settingsSession) startSettingsSession();
                 renderTeamSettingsScreen();
-                if (screenName === 'settings-initpw' && typeof cloudRenderInitPasswordList === 'function') cloudRenderInitPasswordList();
-                if (screenName === 'settings-passwords' && typeof cloudRenderPlayerPasswordTable === 'function') cloudRenderPlayerPasswordTable();
+            } else if (screenName === 'system-settings') {
+                // システム設定（ホームから開く）：クラウド同期／パスワード変更／
+                // ルール表示をまとめた画面。チーム設定エリアには含めない
+                // （年度ゲートや離脱確認の対象にしない）。
+                document.getElementById('screen-system-settings').classList.remove('hidden');
+                if (headerControls) headerControls.classList.add('hidden');
+                try { if (typeof cloudFillSettingsUI === 'function') cloudFillSettingsUI(); } catch (e) { /* クラウドUIの失敗で画面を止めない */ }
             } else if (screenName === 'player-stats') {
                 document.getElementById('screen-player-stats').classList.remove('hidden');
                 if (headerControls) headerControls.classList.add('hidden');
@@ -12477,18 +12567,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             }
             registerPageSnapshot = JSON.stringify(globalTeamRosters);
             refreshRegisterUpdateButtons();
-            // 部員IDを確定する（保護者の初期パスワードのもとになる）
+            // 部員IDを確定する
             try {
                 const own = globalTeamRosters && globalTeamRosters[getOwnTeamKey()];
                 if (own && typeof ensureMemberIds === 'function' && ensureMemberIds(own.players || [])) saveTeamRosters();
             } catch (e) { /* 部員IDの付与に失敗しても更新自体は完了とする */ }
             showToast('選手登録を更新しました', 'success');
-            // 未発行の保護者アカウントを、初期パスワード＝部員ID＋ランダム3文字で自動作成する
-            if (typeof cloudAutoCreateParentAccounts === 'function') {
-                cloudAutoCreateParentAccounts().then(r => {
-                    if (r && r.created > 0) showToast('保護者の初期パスワードを ' + r.created + ' 名分自動で作成しました（「初期パスワード一覧・印刷」画面で確認して紙で配ってください）', 'success'); if (r && r.cleaned > 0) showToast('名簿から外れた選手の保護者アカウントを ' + r.cleaned + ' 件整理しました', 'info');
-                }).catch(() => { /* 自動作成に失敗しても登録更新は完了とする */ });
-            }
         }
 
         function openRegisterUpdateRequired(action) {
@@ -12593,7 +12677,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                         </select>
                     </td>
                     <td class="py-2 px-3 text-center"><input type="number" step="1" min="1950" max="2100" value="${p.entryYear != null && p.entryYear !== '' ? p.entryYear : ''}" placeholder="未登録" onchange="updateMasterPlayer(${idx}, 'entryYear', this.value)" class="w-20 text-center border border-slate-200 rounded py-1 text-xs" title="入学年度（西暦。例：2025）"></td>
-                    <td class="py-2 px-3 text-center"><span class="inline-block px-2 py-1 rounded bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700" title="部員ID：入学年度の下2桁＋名簿順2桁。保護者の初期パスワードは、この部員IDにランダムな3文字を足したものです。一度決まると、名簿順が変わっても変わりません">${memberIds[idx] ? memberIds[idx] : '—'}</span></td>
+                    <td class="py-2 px-3 text-center"><span class="inline-block px-2 py-1 rounded bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700" title="部員ID：入学年度の下2桁＋名簿順2桁。一度決まると、名簿順が変わっても変わりません">${memberIds[idx] ? memberIds[idx] : '—'}</span></td>
                     <td class="py-2 px-3 text-center"><input type="number" step="0.1" min="100" max="250" value="${p.height != null && p.height !== '' ? p.height : ''}" placeholder="未登録" onchange="updateMasterPlayer(${idx}, 'height', this.value)" class="w-20 text-center border border-slate-200 rounded py-1 text-xs" title="身長（cm）"></td>
                     <td class="py-2 px-3 text-center">
                         <input type="number" step="1" min="1" max="999" value="${p.cohort != null && p.cohort !== '' ? p.cohort : ''}" placeholder="未登録" onchange="updateMasterPlayer(${idx}, 'cohort', this.value)" class="w-16 text-center border border-slate-200 rounded py-1 text-xs" title="何期生（数字のみ。例：72）">
@@ -25142,7 +25226,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 // ここでもデフォルト試合は作らない（gameState は null のまま）
             }
             initLoginRole();
-            loginRole = 'coach'; // 簡易版: 保護者・部員ログイン機能は無く、常に指導者として全機能を使う
+            // 簡易版: ログインは指導者アカウント（クラウド）のみ。未ログイン時は
+            // ログイン画面（screen-login）を出し、ログイン完了後に同期する。
             initFiscalYear();
             navigateApp('home');
             applyLoginGate();
@@ -25193,7 +25278,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // この値を false に戻すだけで従来のパスワードログインが復活する。
         // （仕様確認のため一時的に無効化中。復活指示があったら false に戻すこと）
         // ============================================================
-        const AUTH_DISABLED = true;
+        const AUTH_DISABLED = false;
 
         // 動作確認モードの入口：パスワードなしで役割だけを選んで入る。
         // 役割は sessionStorage に保存し、再読み込みしても同じ役割で
@@ -25566,19 +25651,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         }
 
         // ---- 指導者ログインモーダル ----
+        // 簡易版のログインはモーダルではなく、ログイン画面に置いた
+        // パスワード欄＋ログインボタンだけで行う（メールアドレス欄なし）。
+        // この関数は互換のため残し、パスワード欄へフォーカスするだけにする。
         function openCoachLoginModal() {
             const passEl = document.getElementById('cloud-login-password');
-            if (passEl) passEl.value = '';
-            const errEl = document.getElementById('cloud-login-error');
-            if (errEl) errEl.classList.add('hidden');
-            openModal('modal-coach-login');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-            const emailEl = document.getElementById('cloud-login-email');
-            if (emailEl) { try { emailEl.focus(); } catch (e) { /* 無視 */ } }
+            if (passEl) { try { passEl.focus(); } catch (e) { /* 無視 */ } }
         }
 
         function closeCoachLoginModal() {
-            closeModal('modal-coach-login');
+            /* ログイン用モーダルは無いため何もしない（互換用の残置） */
         }
 
         // ---- 部員ログインモーダル ----
@@ -26185,7 +26267,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             if (gate) gate.classList.toggle('hidden', loggedIn);
             // ログインが完了したら、開いたままの入力モーダルを閉じる
             if (loggedIn) {
-                closeModal('modal-coach-login');
                 closeModal('modal-player-login');
                 closeModal('modal-parent-password');
             }
@@ -26815,7 +26896,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             appId: "1:369145815381:web:7eed30621c4f52272b4fdc",
             measurementId: "G-Q3EJ0HPY63"
         };
-        const CLOUD_TEAM_DOC = 'main';
+        // 簡易版は完全版とデータを分離するため、保存先は teams/simple を使う
+        // （完全版の teams/main には一切読み書きしない）
+        const CLOUD_TEAM_DOC = 'simple';
+        // 簡易版は指導者しか使わないため、ログイン画面ではパスワードだけを
+        // 入力してもらい、メールアドレスはこの固定アカウントを内部で使う
+        // （画面にはメールアドレスを表示しない）。
+        const CLOUD_COACH_EMAIL = 'showa.hs.baseball@gmail.com';
         const CLOUD_CHUNK_SIZE = 150000;
         const CLOUD_META_KEY = 'baseball_simple_cloud_meta_v1';
         const CLOUD_SYNC_KEYS = [STORAGE_KEY, ARCHIVE_KEY, ROSTER_KEY, PHYSICAL_KEY, TRASH_KEY];
@@ -27456,7 +27543,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             const stagePrefix = e && e.stage ? '【止まった段階: ' + e.stage + '】' : '';
             if (c === 'app/timeout') return stagePrefix + '通信がタイムアウトしました。この段階の通信が完了していません。通信環境を確認して、もう一度押してください';
             if (c === 'app/network') return stagePrefix + '通信できませんでした。ネットワーク接続のほか、アプリ内表示で外部通信が制限されている場合があります。通常ブラウザ（GitHub Pages版）で開くと通ることがあります';
-            if (c === 'permission-denied') return stagePrefix + 'Firestoreへのアクセスが拒否されました' + (e && e.deniedOp ? '（拒否された操作: ' + e.deniedOp + '）' : '') + '。ルール未設定とは限りません。Firebaseコンソールで公開中のルールが、チーム設定に表示される最新版の全文と一致しているか確認してください（古い版のまま公開されていると、この操作だけ拒否されます）';
+            if (c === 'permission-denied') return stagePrefix + 'Firestoreへのアクセスが拒否されました' + (e && e.deniedOp ? '（拒否された操作: ' + e.deniedOp + '）' : '') + '。ルール未設定とは限りません。Firebaseコンソールで公開中のルールが、システム設定に表示される最新版の全文と一致しているか確認してください（古い版のまま公開されていると、この操作だけ拒否されます）';
             return stagePrefix + 'エラーが発生しました（' + (c || 'unknown') + '）';
         }
 
@@ -28132,7 +28219,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     return;
                 }
                 if (claim !== 'claimed') {
-                    cloudShowLoginError('このアカウントには役割が設定されていません。指導者に発行を依頼してください。');
+                    cloudShowLoginError('このアカウントには役割が設定されていません。');
                     try { await cloudAuth.signOut(); } catch (e) { /* 無視 */ }
                     cloudUser = null;
                     cloudSetStatus('signedout');
@@ -28142,7 +28229,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 showToast('指導者アカウントとして初期化しました', 'success');
             }
             if (prof.role !== 'coach' && prof.role !== 'player' && prof.role !== 'parent') {
-                cloudShowLoginError('このアカウントはまだ有効化されていません。指導者に確認してください。');
+                cloudShowLoginError('このアカウントはまだ有効化されていません。');
                 try { await cloudAuth.signOut(); } catch (e) { /* 無視 */ }
                 cloudUser = null;
                 cloudSetStatus('signedout');
@@ -28207,7 +28294,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 cloudSetStatus((typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'synced');
             }
             initApp();
-            showToast(prof.role === 'coach' ? '指導者としてクラウドログインしました' : (prof.role === 'parent' ? '保護者としてクラウドログインしました' : '部員としてクラウドログインしました'), 'success');
+            showToast('ログインしました', 'success');
             if (prof.role === 'coach') cloudRenderAccounts();
             // 初回ログイン（または初期化直後）の保護者は、パスワード変更を促す。
             // 変更が終わるまで変更画面は閉じられない（強制）。
@@ -28242,34 +28329,30 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         // 処理中はボタンを押せなくし、文言で状態を示す（無反応に見せない）
         function cloudSetAuthBusy(busy, label) {
             const loginBtn = document.getElementById('cloud-login-btn');
-            const regBtn = document.getElementById('cloud-register-btn');
             if (loginBtn) {
                 if (!loginBtn.dataset.label) loginBtn.dataset.label = loginBtn.textContent;
                 loginBtn.disabled = !!busy;
                 loginBtn.textContent = busy ? (label || '処理中…') : loginBtn.dataset.label;
             }
-            if (regBtn) regBtn.disabled = !!busy;
             if (!busy) {
                 const err = document.getElementById('cloud-login-error');
                 if (err && err.dataset.kind === 'info') err.classList.add('hidden');
             }
         }
 
-        // ---- ログイン／初回登録 ----
+        // ---- ログイン（パスワードのみ。メールアドレスは固定アカウントを使う） ----
         async function cloudLogin() {
             // 処理中の二重押下（Enterキーの連打・ダブルタップ等）では
             // 認証試行を重ねない。1回の操作での認証試行は必ず1回だけにする
             // （試行が積み上がると Firebase の試行回数制限に触れるため）。
             if (cloudHandlingAuth) return;
-            const emailEl = document.getElementById('cloud-login-email');
             const passEl = document.getElementById('cloud-login-password');
             const err = document.getElementById('cloud-login-error');
             if (err) err.classList.add('hidden');
             if (!cloudAuth) { cloudShowLoginError('クラウドに接続できません（通信環境を確認してください）'); return; }
-            const email = emailEl ? emailEl.value.trim() : '';
             const pass = passEl ? passEl.value : '';
-            if (!email || !pass) { cloudShowLoginError('メールアドレスとパスワードを入力してください'); return; }
-            if (!isValidEmailFormat(email)) { cloudShowLoginError('メールアドレスの形式が正しくありません'); return; }
+            if (!pass) { cloudShowLoginError('パスワードを入力してください'); return; }
+            const email = CLOUD_COACH_EMAIL;
             cloudHandlingAuth = true;
             cloudSetAuthBusy(true, 'ログイン中…');
             cloudSetStage('段階1/3: 認証サーバーへの接続');
@@ -28278,51 +28361,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 await cloudLoadProfileAndSync(cred.user);
             } catch (e) {
                 cloudShowLoginError(cloudAuthErrorMessage(e));
-                if (e && e.code === 'permission-denied') cloudSetStatus('rules');
-            } finally {
-                cloudStageLabel = '';
-                cloudHandlingAuth = false;
-                cloudSetAuthBusy(false);
-            }
-        }
-
-        async function cloudRegisterCoach() {
-            if (cloudHandlingAuth) return; // 処理中の二重押下では試行を重ねない（cloudLogin と同じ）
-            const emailEl = document.getElementById('cloud-login-email');
-            const passEl = document.getElementById('cloud-login-password');
-            const err = document.getElementById('cloud-login-error');
-            if (err) err.classList.add('hidden');
-            if (!cloudAuth || !cloudDb) { cloudShowLoginError('クラウドに接続できません（通信環境を確認してください）'); return; }
-            const email = emailEl ? emailEl.value.trim() : '';
-            const pass = passEl ? passEl.value : '';
-            if (!email || !pass) { cloudShowLoginError('メールアドレスとパスワードを入力してください'); return; }
-            if (!isValidEmailFormat(email)) { cloudShowLoginError('メールアドレスの形式が正しくありません'); return; }
-            cloudHandlingAuth = true;
-            cloudSetAuthBusy(true, '登録中…');
-            cloudSetStage('段階1/3: 認証サーバーへの接続（アカウント作成）');
-            try {
-                const cred = await cloudWithTimeout(cloudAuth.createUserWithEmailAndPassword(email, pass), 30000);
-                const user = cred.user;
-                cloudSetStage('段階2/3: 役割の登録');
-                // 初期化は cloudTryClaimCoach に一本化する（batchWrite で users と
-                // meta/bootstrap を同時に作ると、公開済みルールの exists() 条件と
-                // 食い違って拒否されるため、1件ずつ確定させる）。
-                const claim = await cloudTryClaimCoach(user);
-                if (claim !== 'claimed') {
-                    await cloudDb.collection('users').doc(user.uid).set({
-                        role: 'pending', email: email, playerId: null, playerName: '', createdAt: Date.now()
-                    });
-                    try { await cloudAuth.signOut(); } catch (e) { /* 無視 */ }
-                    cloudShowLoginError('指導者アカウントは登録済みです。追加のアカウントは指導者がチーム設定から発行します。');
-                    return;
-                }
-                await cloudLoadProfileAndSync(user);
-            } catch (e) {
-                if (e && e.code === 'auth/email-already-in-use') {
-                    cloudShowLoginError('このメールアドレスは登録済みです。同じメールアドレスとパスワードで「クラウドでログイン」を押してください（役割が未設定の場合は、ログイン時に指導者として初期化されます）。');
-                } else {
-                    cloudShowLoginError(cloudAuthErrorMessage(e));
-                }
                 if (e && e.code === 'permission-denied') cloudSetStatus('rules');
             } finally {
                 cloudStageLabel = '';
@@ -29367,7 +29405,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 } catch (e) { /* 復元できなければ未ログインのまま */ }
             })();
         }
-        /* 簡易版: クラウド同期は廃止したため cloudInit は呼ばない */
+        /* 簡易版でもクラウド同期を使うため、cloudInit は起動時に呼ぶ（末尾の初期化処理） */
 
         const HANDLER_FNS = {
             addNewPlayerToSettings, backOffenseSubStep, backToFieldModalChoice,
@@ -29406,7 +29444,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             exportPlayerStatsExcel, exportTeamStatsExcel,
             renderAggregatedPlayerStats, renderAggregatedPitcherStrikeStats, renderAggregatedTeamStats, renderAggregatedTeamPitcherStats, renderAggregatedTeamPitcherDetail, renderInteractiveFieldMap,
             togglePasswordVisibility, logoutApp, enterAsRole,
-            cloudLogin, cloudRegisterCoach, cloudIssueAccount, cloudIssueRoleChanged, cloudDeleteAccountRole,
+            openCoachLoginModal, closeCoachLoginModal,
+            cloudLogin, cloudIssueAccount, cloudIssueRoleChanged, cloudDeleteAccountRole,
             cloudPlayerLogin, cloudSetPlayerPassword, cloudSetParentPassword,
             cloudUpdatePlayerPasswordFromTable, cloudRenderPlayerPasswordTable,
             cloudResetParentPassword, cloudResetPlayerPassword, cloudParent2PlayerChanged,
@@ -29549,6 +29588,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 mutations.forEach(mu => mu.addedNodes.forEach(n => __bindInlineHandlers(n)));
             }).observe(document.documentElement, { childList: true, subtree: true });
         }
+
+        // クラウド同期の初期化（保存済みセッションがあれば復元し、ログイン状態を引き継ぐ）
+        try { cloudInit(); } catch (e) { /* クラウドが使えなくても端末内動作は継続する */ }
 
         // DOMContentLoaded 発火後にスクリプトが実行される環境でも初期化する
         if (document.readyState === 'loading') {
