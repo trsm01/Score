@@ -5565,6 +5565,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             return m ? m[0] : '';
         }
 
+        // スタメン登録（打順で登録・守備位置で登録・試合中のスタメン編集）で
+        // 選手名を選ぶプルダウンの選択肢表示は「名前(学年)」のみにする。
+        // 背番号・利き手・何期生・学年カラーなど他の情報は選択肢に入れない。
+        // 学年が分からない選手は名前だけを表示する。
+        function lineupPlayerOptionLabel(p, fy) {
+            if (!p) return '';
+            const g = masterGradeValue(p, fy);
+            const name = physicalEscapeHtml(p.name || '');
+            return g ? `${name}(${g}年)` : name;
+        }
+
         // 学年（'1'〜'3'）と年度から入学年度を逆算する。学年が無ければ ''
         function entryYearFromGradeValue(gradeVal, fy) {
             const g = parseInt(gradeVal, 10);
@@ -10180,7 +10191,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 if (hasSnapMy && snap.myPos[i]) defaultPos = snap.myPos[i];
                 const selectedPlayer = myRoster.players.find(p => p.id === selectedPlayerId) || null;
                 const playerOptions = `<option value="" ${!selectedPlayer ? 'selected' : ''}>選手を選択</option>` + myRoster.players.map(p =>
-                    `<option value="${p.id}" ${selectedPlayer && p.id === selectedPlayer.id ? 'selected' : ''}>${p.name} (${p.grade || ''}/${p.bats || ''}打)${cohortLabel(p.cohort) ? ' ' + cohortLabel(p.cohort) : ''}${gradeColorLabel(p.gradeColor) ? ' ' + gradeColorLabel(p.gradeColor) : ''}</option>`
+                    `<option value="${p.id}" ${selectedPlayer && p.id === selectedPlayer.id ? 'selected' : ''}>${lineupPlayerOptionLabel(p, setupFY)}</option>`
                 ).join('');
                 const posOptions = `<option value="" ${defaultPos === '' ? 'selected' : ''}>選択</option>` + positions.map(pos =>
                     `<option value="${pos}" ${pos === defaultPos ? 'selected' : ''}>${pos}</option>`
@@ -10238,7 +10249,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     let selectedPitcherId = '';
                     if (snap.myPitcher && myRoster.players.some(p => p.id === snap.myPitcher)) selectedPitcherId = snap.myPitcher;
                     const pitcherOptions = `<option value="" ${!selectedPitcherId ? 'selected' : ''}>投手を選択</option>` + myRoster.players.map(p =>
-                        `<option value="${p.id}" ${p.id === selectedPitcherId ? 'selected' : ''}>${p.name} (${p.grade || ''}/${p.bats || ''}打)${cohortLabel(p.cohort) ? ' ' + cohortLabel(p.cohort) : ''}${gradeColorLabel(p.gradeColor) ? ' ' + gradeColorLabel(p.gradeColor) : ''}</option>`
+                        `<option value="${p.id}" ${p.id === selectedPitcherId ? 'selected' : ''}>${lineupPlayerOptionLabel(p, setupFY)}</option>`
                     ).join('');
                     // 背番号プルダウン（公式戦・練習試合を問わず表示）
                     const showNumP = isSetupTournamentOfficial();
@@ -10297,7 +10308,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                     let defaultPosO = '';
                     if (hasSnapOpp && snap.oppPos[i]) defaultPosO = snap.oppPos[i];
                     const selectedPlayerO = oppRoster.players.find(p => p.id === selectedIdO) || null;
-                    const playerOptionsO = `<option value="" ${!selectedPlayerO ? 'selected' : ''}>選手を選択</option>` + oppRoster.players.map(p => `<option value="${p.id}" ${selectedPlayerO && p.id === selectedPlayerO.id ? 'selected' : ''}>${p.name} (${p.grade || ''}/${p.bats || ''}打)${cohortLabel(p.cohort) ? ' ' + cohortLabel(p.cohort) : ''}${gradeColorLabel(p.gradeColor) ? ' ' + gradeColorLabel(p.gradeColor) : ''}</option>`).join('');
+                    const playerOptionsO = `<option value="" ${!selectedPlayerO ? 'selected' : ''}>選手を選択</option>` + oppRoster.players.map(p => `<option value="${p.id}" ${selectedPlayerO && p.id === selectedPlayerO.id ? 'selected' : ''}>${lineupPlayerOptionLabel(p, setupFY)}</option>`).join('');
                     const posOptionsO = `<option value="" ${defaultPosO === '' ? 'selected' : ''}>選択</option>` + positions.map(pos => `<option value="${pos}" ${pos === defaultPosO ? 'selected' : ''}>${pos}</option>`).join('');
                     const showNumO = isSetupTournamentOfficial();
                     let selectedNumO = selectedPlayerO ? uniformNumberDefault(selectedPlayerO.number) : '';
@@ -10362,7 +10373,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
                 } else if (oppDH && oppSource === 'roster') {
                     let selPitcherIdO = '';
                     if (snap.oppPitcher && oppRoster.players.some(p => p.id === snap.oppPitcher)) selPitcherIdO = snap.oppPitcher;
-                    const pitcherOptionsO = `<option value="" ${!selPitcherIdO ? 'selected' : ''}>投手を選択</option>` + oppRoster.players.map(p => `<option value="${p.id}" ${p.id === selPitcherIdO ? 'selected' : ''}>${p.name} (${p.grade || ''}/${p.bats || ''}打)</option>`).join('');
+                    const pitcherOptionsO = `<option value="" ${!selPitcherIdO ? 'selected' : ''}>投手を選択</option>` + oppRoster.players.map(p => `<option value="${p.id}" ${p.id === selPitcherIdO ? 'selected' : ''}>${lineupPlayerOptionLabel(p, setupFY)}</option>`).join('');
                     const selPitcherO = oppRoster.players.find(p => p.id === selPitcherIdO);
                     let selPitcherNumO = selPitcherO ? uniformNumberDefault(selPitcherO.number) : '';
                     if (snap.oppPitcherNum) selPitcherNumO = snap.oppPitcherNum;
@@ -10655,7 +10666,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             const pickHtml = rosterPlayers.length ? `
                 <div>
                     <div class="text-[10px] font-extrabold text-slate-500 mb-0.5">登録チーム（${physicalEscapeHtml(roster.name || '')}）から選ぶ</div>
-                    <select id="${base}-player" class="w-full border border-slate-300 rounded px-1.5 py-1 font-bold bg-white text-slate-800"><option value="" ${!data.playerId ? 'selected' : ''}>選手を選択</option>${rosterPlayers.map(p => `<option value="${p.id}" ${p.id === data.playerId ? 'selected' : ''}>${physicalEscapeHtml(p.name)} (${p.grade || ''}/${p.bats || ''}打)${cohortLabel(p.cohort) ? ' ' + cohortLabel(p.cohort) : ''}${gradeColorLabel(p.gradeColor) ? ' ' + gradeColorLabel(p.gradeColor) : ''}</option>`).join('')}</select>
+                    <select id="${base}-player" class="w-full border border-slate-300 rounded px-1.5 py-1 font-bold bg-white text-slate-800"><option value="" ${!data.playerId ? 'selected' : ''}>選手を選択</option>${rosterPlayers.map(p => `<option value="${p.id}" ${p.id === data.playerId ? 'selected' : ''}>${lineupPlayerOptionLabel(p, setupFiscalYear())}</option>`).join('')}</select>
                 </div>` : '';
             const orderHtml = isPitcherSlot
                 ? '<span class="text-[10px] font-extrabold text-slate-700 bg-slate-100 border border-slate-300 rounded px-1.5 py-1">打順なし・10人目</span>'
@@ -11842,10 +11853,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         function editDiaTeamPickOptions() {
             const team = gameState.teams[lineupEditTeamKey];
             if (!team || !team.players) return '';
-            return team.players.map(p => {
-                const tag = p.dhPitcher ? '（投手・打順なし）' : (p.order >= 1 && p.order <= 9 ? `（${p.order}番）` : '（ベンチ）');
-                return `<option value="${p.id}">${physicalEscapeHtml(p.name || '')}${tag}</option>`;
-            }).join('');
+            const gameFY = fiscalYearOfDateStr(gameState.meta && gameState.meta.date);
+            return team.players.map(p => `<option value="${p.id}">${lineupPlayerOptionLabel(p, gameFY)}</option>`).join('');
         }
 
         // 選択中セルの入力パネル（グラウンド図の下に表示する）
@@ -21150,12 +21159,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             fieldEditContext = { teamKey: teamKey, posNum: posNum, posSymbol: posSymbol, dhPitcherMode: dhPitcherMode, twoWayPitcher: twoWayPitcher };
             document.getElementById('field-edit-title').textContent = `${posNames[posNum] || posSymbol} を編集（${team.name}）`;
             const sel = document.getElementById('field-edit-player');
-            sel.innerHTML = candidates.map(p => {
-                const tag = (p.isActive && p.order >= 1 && p.order <= 9)
-                    ? `${p.order}番・${p.pos || ''}`
-                    : (dhPitcher && p.id === dhPitcher.id ? '投手（打順なし）' : 'ベンチ');
-                return `<option value="${p.id}" ${occupant && p.id === occupant.id ? 'selected' : ''}>${physicalEscapeHtml(p.name)}（${tag}）</option>`;
-            }).join('');
+            const fieldEditFY = fiscalYearOfDateStr(gameState.meta && gameState.meta.date);
+            sel.innerHTML = candidates.map(p => `<option value="${p.id}" ${occupant && p.id === occupant.id ? 'selected' : ''}>${lineupPlayerOptionLabel(p, fieldEditFY)}</option>`).join('');
             const noteEl = document.getElementById('field-edit-note');
             if (noteEl) {
                 noteEl.textContent = dhPitcherMode
